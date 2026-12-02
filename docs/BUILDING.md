@@ -91,7 +91,7 @@ information.
 ## Published development release
 
 A Linux x86_64 **development pre-release** is available at
-https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.0.
+https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.1.
 
 The public GitHub Actions workflow runs regression tests, builds the
 Linux AppImage and checks legal notices and the absence of unused Qt Virtual
@@ -127,7 +127,7 @@ For an AppImage produced by this builder, check the files without executing
 the emulator:
 
 ```bash
-./dist/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage --appimage-extract
+./dist/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage --appimage-extract
 find squashfs-root/usr/share/doc/basic-picocalc -type f
 find squashfs-root/usr/bin/basic-picocalc -iname '*virtualkeyboard*'
 ```

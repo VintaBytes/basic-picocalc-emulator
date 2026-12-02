@@ -57,11 +57,11 @@ The current AppImage builder targets Linux x86_64.
 
 ## Download for Linux x86_64
 
-**Development pre-release: v0.3.10-dev.0.**
+**Development pre-release: v0.3.10-dev.1.**
 
-[Download PicoCalc BASIC AppImage](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.0/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage) ·
-[SHA-256 checksum](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.0/SHA256SUMS) ·
-[Release notes](https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.0)
+[Download PicoCalc BASIC AppImage](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.1/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage) ·
+[SHA-256 checksum](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.1/SHA256SUMS) ·
+[Release notes](https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.1)
 
 After downloading, mark the AppImage executable and run it.
 No Python installation is required for this package.
@@ -92,7 +92,7 @@ PicoCalc program or MMBasic firmware version.
 
 ## Project status
 
-**Development version: 0.3.10-dev**
+**Development version: 0.3.10-dev.1**
 
 The project is under active development.
 
@@ -163,11 +163,11 @@ Actualmente contamos con un constructor AppImage para Linux x86_64.
 
 ## Descargar para Linux x86_64
 
-**Versión preliminar de desarrollo: v0.3.10-dev.0.**
+**Versión preliminar de desarrollo: v0.3.10-dev.1.**
 
-[Descargar PicoCalc BASIC AppImage](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.0/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage) ·
-[Verificación SHA-256](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.0/SHA256SUMS) ·
-[Notas de publicación](https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.0)
+[Descargar PicoCalc BASIC AppImage](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.1/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage) ·
+[Verificación SHA-256](https://github.com/VintaBytes/basic-picocalc-emulator/releases/download/v0.3.10-dev.1/SHA256SUMS) ·
+[Notas de publicación](https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.1)
 
 El AppImage se puede ejecutar directamente después de darle permiso de ejecución.
 No requiere instalar Python.
@@ -188,7 +188,7 @@ Para instrucciones completas, consultar
 
 ## Estado del proyecto
 
-**Versión de desarrollo: 0.3.10-dev.**
+**Versión de desarrollo: 0.3.10-dev.1.**
 
 Las pruebas de regresión se ejecutan automáticamente en GitHub Actions
 antes de publicar un AppImage de desarrollo. No garantizan compatibilidad

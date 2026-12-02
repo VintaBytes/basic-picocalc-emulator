@@ -4,7 +4,7 @@ This directory contains the public build scripts for the standalone
 [BASIC PicoCalc Emulator](../../README.md). The repository's current
 AppImage release is published at:
 
-https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.0
+https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.1
 
 ## Build locally
 
@@ -16,7 +16,7 @@ bash packaging/appimage/build.sh
 
 The resulting file is written to:
 
-`dist/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage`
+`dist/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage`
 
 The script builds an isolated Python environment in `build/appimage/venv`,
 uses PyInstaller and appimagetool, and does not modify an existing development
@@ -27,8 +27,8 @@ an Internet connection. Some Linux distributions require additional Qt/XCB
 runtime libraries.
 
 ```bash
-chmod +x dist/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage
-dist/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage
+chmod +x dist/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage
+dist/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage
 ```
 
 If FUSE is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1`.

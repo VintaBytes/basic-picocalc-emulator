@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: pico-basic-0.3.10-dev0-release
+  group: pico-basic-0.3.10-dev1-release
   cancel-in-progress: true
 
 jobs:
@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          artifact="BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage"
+          artifact="BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage"
           test -s "dist/$artifact"
           APPIMAGE_EXTRACT_AND_RUN=1 "dist/$artifact" --help >/dev/null
           mkdir -p build/release-audit
@@ -79,7 +79,7 @@ jobs:
       - name: Generate verified checksum
         run: |
           cd dist
-          sha256sum BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage > SHA256SUMS
+          sha256sum BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage > SHA256SUMS
           cat SHA256SUMS
 
       # Normal pushes build and verify, but must never mutate an existing release.
@@ -90,11 +90,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="v0.3.10-dev.0"
-          artifact="dist/BASIC-PicoCalc-Emulator-0.3.10.dev0-x86_64.AppImage"
-          notes="docs/releases/0.3.10-dev.0.md"
+          tag="v0.3.10-dev.1"
+          artifact="dist/BASIC-PicoCalc-Emulator-0.3.10.dev1-x86_64.AppImage"
+          notes="docs/releases/0.3.10-dev.1.md"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "ERROR: release $tag already exists. Releases are immutable; bump the version and tag before publishing again." >&2
             exit 1
           fi
-          gh release create "$tag" "$artifact" dist/SHA256SUMS --title "PicoCalc BASIC 0.3.10-dev.0 (Linux x86_64)" --notes-file "$notes" --prerelease --latest=false --target "$GITHUB_SHA"
+          gh release create "$tag" "$artifact" dist/SHA256SUMS --title "PicoCalc BASIC 0.3.10-dev.1 (Linux x86_64)" --notes-file "$notes" --prerelease --latest=false --target "$GITHUB_SHA"

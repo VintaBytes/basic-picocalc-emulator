@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "basic-picocalc-linux"
-version = "0.3.10.dev0"
+version = "0.3.10.dev1"
 description = "BASIC PicoCalc Emulator: interprete MMBasic independiente y escritorio Linux"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=10"]

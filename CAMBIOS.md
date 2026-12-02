@@ -8,6 +8,22 @@ Este archivo resume las versiones públicas de BASIC PicoCalc Emulator. Las
 bitácoras internas de ingeniería, investigaciones y entregas experimentales
 se conservan por separado.
 
+## v0.3.10-dev.1 — 2026-12-02
+
+**Compatibility fixes / Correcciones de compatibilidad**
+
+- Improved MMBasic-compatible file operations, including `INPUT$`, `INPUT #`,
+  `SEEK`, `LOC`, `LOF`, and file/directory handling.
+- Improved `FILES` listing and pagination in the graphical interface.
+- Corrected interpreter behavior for variables after `END` and related
+  interactive `READY` handling.
+- Expanded regression coverage for the reported cases, including graphics
+  clipping and program behavior.
+- Linux x86_64 development AppImage; full MMBasic compatibility is not claimed.
+
+**Download / Descarga:**
+https://github.com/VintaBytes/basic-picocalc-emulator/releases/tag/v0.3.10-dev.1
+
 ## v0.3.10-dev.0 — 2026-11-23
 
 **First public Linux x86_64 development pre-release.**

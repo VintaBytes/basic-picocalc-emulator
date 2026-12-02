@@ -3,7 +3,7 @@ from basic_cde import __version__
 from basic_cde.core.machine import BasicMachine, StepResult
 
 def test_step_result_includes_graphics():
-    assert __version__ == "0.3.10-dev"
+    assert __version__ == "0.3.10-dev.1"
     assert "graphics" in StepResult.__dataclass_fields__
     machine = BasicMachine('PIXEL 1,2,RGB(3,4,5)\nEND')
     result = machine.step()
