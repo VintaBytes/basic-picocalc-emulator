@@ -310,6 +310,16 @@ class ExpressionParser:
                 raise BasicError(f'FORMAT$: {exc}') from exc
         if name == 'EOF' and len(args) == 1 and hasattr(self.variables, 'file_eof'):
             return self.variables.file_eof(args[0])
+        if name == 'INPUT$' and len(args) == 2:
+            reader = getattr(self.variables, 'file_input', None)
+            if reader is None:
+                raise BasicError('INPUT$: archivos no disponibles')
+            return reader(args[0], args[1])
+        if name in ('LOC', 'LOF') and len(args) == 1:
+            handler = getattr(self.variables, 'file_loc' if name == 'LOC' else 'file_lof', None)
+            if handler is None:
+                raise BasicError(f'{name}: archivos no disponibles')
+            return handler(args[0])
         if name == "RGB" and len(args) == 3:
             return (int(args[0]) << 16) | (int(args[1]) << 8) | int(args[2])
         if name == "MID$" and len(args) in (2, 3):

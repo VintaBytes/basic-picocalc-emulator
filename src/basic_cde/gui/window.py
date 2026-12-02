@@ -6,6 +6,7 @@ los eventos de texto y peticiones INPUT se entregan con señales.
 from pathlib import Path
 import shutil
 import threading
+import copy
 import time
 
 from PySide6.QtCore import QThread, Signal, Qt, QEvent, QTimer
@@ -57,6 +58,7 @@ class ExecutionWorker(QThread):
     graphics = Signal(tuple)
     completed = Signal(str)
     audioPidChanged = Signal(int)
+    variables_finished = Signal(object)
     trace = Signal(str)  # Transcripcion auxiliar, NO salida BASIC / framebuffer.
 
     def __init__(self, source, drives=None, libraries=(), volume=70):
@@ -169,6 +171,11 @@ class ExecutionWorker(QThread):
                 if result.state == "finished":
                     flush_graphics()
                     session.stop_audio()
+                    self.variables_finished.emit((
+                        copy.deepcopy(session.machine.variables.globals),
+                        session.machine.option_base,
+                        session.machine.option_default,
+                        session.machine.variables.angle_degrees))
                     self.completed.emit("READY")
                     return
                 if result.state == "waiting_input":
@@ -181,6 +188,11 @@ class ExecutionWorker(QThread):
                     session.input_value(self.input_text)
             flush_graphics()
             session.stop_audio()
+            self.variables_finished.emit((
+                copy.deepcopy(session.machine.variables.globals),
+                session.machine.option_base,
+                session.machine.option_default,
+                session.machine.variables.angle_degrees))
             self.completed.emit("STOP")
         except Exception as exc:
             if 'session' in locals():
@@ -250,6 +262,9 @@ class MainWindow(QMainWindow):
         self.direct = DirectConsole()
         self.command_history = CommandHistory()
         self.direct_executor = DirectExecutor(drives=self.drives)
+        self.files_page_lines = 22
+        self.files_page_chars = 80
+        self._files_remaining = None
         self.direct_ready = False
         # Guardia ante callbacks Qt reentrantes durante el reenvio de teclas.
         self._routing_ready_key = False
@@ -816,6 +831,7 @@ class MainWindow(QMainWindow):
         self.worker.trace.connect(self.append_trace)
         self.worker.graphics.connect(self.on_graphics)
         self.worker.prompt.connect(self.ask_input)
+        self.worker.variables_finished.connect(self.on_run_variables_finished)
         self.worker.completed.connect(self.on_complete)
         self.worker.start()
         self.refresh_menu_actions()
@@ -1212,6 +1228,20 @@ class MainWindow(QMainWindow):
         if self.worker:
             self.worker.stop()
 
+    def on_run_variables_finished(self, snapshot):
+        """Keep BASIC globals visible at READY after END (not across RUN)."""
+        values, option_base, option_default, angle_degrees = snapshot
+        context = self.direct_executor.context
+        target = context.variables.globals
+        for name in list(target):
+            if not name.startswith('MM.'):
+                del target[name]
+        target.update({name: value for name, value in values.items()
+                       if not name.startswith('MM.')})
+        context.option_base = option_base
+        context.option_default = option_default
+        context.variables.angle_degrees = angle_degrees
+
     def on_complete(self, message):
         if message != 'READY':
             self.append_output("\n" + message + "\n")
@@ -1245,7 +1275,41 @@ class MainWindow(QMainWindow):
         self.command.setFocus()
         self.preview_input('')
 
+    def _show_files_page(self):
+        """Render one virtual-console page; Enter continues and Q cancels."""
+        if self._files_remaining is None:
+            return
+        page_size = max(1, self.files_page_lines - 3)
+        chunk = self._files_remaining[:page_size]
+        self._files_remaining = self._files_remaining[page_size:]
+        self.append_output('\n'.join(chunk) + '\n')
+        if not self._files_remaining:
+            self._files_remaining = None
+            self.activate_ready()
+        else:
+            self.append_output('-- More -- (Enter: continuar / Q: salir)\n> ')
+            self.direct_ready = True
+            self.input_anchor = input_anchor(self.display)
+            self.command.clear()
+            self.command.setEnabled(True)
+            self.command.setFocus()
+            self.preview_input('')
+
     def submit_direct(self):
+        if self._files_remaining is not None:
+            answer = self.command.text().strip().upper()
+            self.direct_ready = False
+            self.input_anchor = None
+            self.command.setEnabled(False)
+            self.command.clear()
+            if answer in ('Q', 'QUIT'):
+                self._files_remaining = None
+                self.activate_ready()
+            elif answer == '':
+                self._show_files_page()
+            else:
+                self._show_files_page()
+            return
         text = self.command.text()
         self.command_history.record(text)
         self.direct_ready = False
@@ -1280,7 +1344,15 @@ class MainWindow(QMainWindow):
                     library_size=sum(path.stat().st_size for path in self.libraries
                                      if path.exists())))
             if result.action == 'files':
-                self.append_output(self.files_listing())
+                self._files_remaining = self.files_listing().splitlines()
+                self._show_files_page()
+                return
+            if result.action == 'option_display':
+                lines, chars = result.argument.split(',')
+                self.files_page_lines = int(lines)
+                if chars:
+                    self.files_page_chars = int(chars)
+                self.append_output(f'OPTION DISPLAY {self.files_page_lines},{self.files_page_chars}\n')
             if result.action == 'drive':
                 self.drives.drive(result.argument)
                 self.statusBar().showMessage(translate('status.active_drive', self.language,
@@ -1290,8 +1362,9 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage(translate('status.current_directory', self.language,
                           path=self.drives.cwd_string))
             if result.action == 'option_list':
-                lines = [f'OPTION F{k} {self.function_keys[k]!r}'
-                         for k in sorted(self.function_keys)]
+                lines = [f'OPTION DISPLAY {self.files_page_lines},{self.files_page_chars}']
+                lines += [f'OPTION F{k} {self.function_keys[k]!r}'
+                          for k in sorted(self.function_keys)]
                 self.append_output('\n'.join(lines) + ('\n' if lines else 'Sin opciones F modificadas\n'))
             if result.action == 'immediate':
                 for step in self.direct_executor.execute(result.argument):

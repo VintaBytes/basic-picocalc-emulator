@@ -76,6 +76,15 @@ class DirectConsole:
             return DirectResult(action='option_function_key', argument=f'{number}\x00{value}')
         if command == 'OPTION' and arg.upper() == 'LIST':
             return DirectResult(action='option_list')
+        if command == 'OPTION' and arg.upper().startswith('DISPLAY'):
+            match_display = re.fullmatch(r'DISPLAY\s+(\d{1,3})(?:\s*,\s*(\d{1,3}))?', arg, re.I)
+            if match_display is None:
+                raise DirectCommandError('OPTION DISPLAY: se esperaban lineas [,caracteres]')
+            lines = int(match_display.group(1))
+            chars = int(match_display.group(2)) if match_display.group(2) else None
+            if not 4 <= lines <= 100 or (chars is not None and not 20 <= chars <= 240):
+                raise DirectCommandError('OPTION DISPLAY: dimensiones fuera de rango')
+            return DirectResult(action='option_display', argument=f'{lines},{chars or ""}')
         if command == 'MEMORY':
             if arg:
                 raise DirectCommandError('MEMORY no admite argumentos en READY')
