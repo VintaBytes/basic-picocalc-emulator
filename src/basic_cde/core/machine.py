@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from collections.abc import MutableMapping
 import random
 import math
+import csv
 import fnmatch
 import shutil
 import re
@@ -568,6 +569,9 @@ class BasicMachine:
         self.variables.globals['MM.PERSISTENT'] = self.persistent_store.number
         self.variables.globals['MM.CMDLINE$'] = cmdline
         self.variables.file_eof = self._file_eof
+        self.variables.file_input = self._file_input
+        self.variables.file_loc = self._file_loc
+        self.variables.file_lof = self._file_lof
         self.variables.dir_function = self._dir_function
         self._dir_results = iter(())
         # Las definiciones de biblioteca se agregan despues del programa.
@@ -1386,7 +1390,87 @@ class BasicMachine:
         position = stream.tell()
         last = stream.read(1)
         stream.seek(position)
-        return int(last == '')
+        return int(last == '' or last == b'')
+
+    def _file_input(self, count, channel):
+        """INPUT$(count, #channel): read exact characters/bytes up to EOF."""
+        if (isinstance(count, (bool, str)) or not isinstance(count, (int, float))
+                or not math.isfinite(count) or int(count) != count or not 0 <= count <= 65535):
+            raise BasicError('INPUT$: cantidad de caracteres invalida')
+        number = self._file_number(str(channel))
+        stream = self.file_handles.get(number)
+        if stream is None or not stream.readable():
+            raise BasicError('INPUT$: canal no abierto para lectura')
+        result = stream.read(int(count))
+        # RANDOM uses raw bytes; preserve all 256 byte values through Latin-1.
+        return result.decode('latin-1') if isinstance(result, bytes) else result
+
+    def _input_file_fields(self, statement):
+        """INPUT #channel, variable[, ...] for sequential or random files."""
+        match = re.fullmatch(r'INPUT\s+#\s*([^,]+)\s*,\s*(.+)', statement, re.I)
+        if match is None:
+            raise BasicError('INPUT #: sintaxis invalida')
+        number = self._file_number(match.group(1))
+        stream = self.file_handles.get(number)
+        if stream is None or not stream.readable():
+            raise BasicError('INPUT #: canal no abierto para lectura')
+        destinations = [part.strip().upper() for part in _split(match.group(2), ',')]
+        if not destinations or any(re.fullmatch(r'[A-Z_][A-Z_0-9]*[$%!]?', name) is None
+                                   for name in destinations):
+            raise BasicError('INPUT #: lista de variables invalida')
+        line = stream.readline()
+        if line == '' or line == b'':
+            raise BasicError('INPUT #: fin de archivo')
+        line = line.decode('latin-1') if isinstance(line, bytes) else line
+        try:
+            fields = next(csv.reader([line], skipinitialspace=True, strict=True))
+        except (csv.Error, StopIteration) as exc:
+            raise BasicError(f'INPUT #: registro invalido: {exc}') from exc
+        if len(fields) != len(destinations):
+            raise BasicError('INPUT #: cantidad de campos invalida')
+        values = []
+        for name, raw in zip(destinations, fields):
+            if name.endswith('$'):
+                values.append(raw)
+            else:
+                try:
+                    value = self.value(raw.strip()) if raw.strip() else 0
+                except BasicError as exc:
+                    raise BasicError(f'INPUT #: numero invalido para {name}') from exc
+                if not isinstance(value, (int, float)) or isinstance(value, bool):
+                    raise BasicError(f'INPUT #: numero invalido para {name}')
+                values.append(value)
+        for name, value in zip(destinations, values):
+            self.assign(name, value)
+
+    def _file_loc(self, channel):
+        stream = self.file_handles.get(self._file_number(str(channel)))
+        if stream is None:
+            raise BasicError('LOC: canal no abierto')
+        return stream.tell() + 1
+
+    def _file_lof(self, channel):
+        stream = self.file_handles.get(self._file_number(str(channel)))
+        if stream is None:
+            raise BasicError('LOF: canal no abierto')
+        position = stream.tell()
+        stream.seek(0, 2)
+        size = stream.tell()
+        stream.seek(position)
+        return size
+
+    def _seek_file(self, statement):
+        match = re.fullmatch(r'SEEK\s+#?([^,]+)\s*,\s*(.+)', statement, re.I)
+        if match is None:
+            raise BasicError('SEEK: sintaxis invalida')
+        stream = self.file_handles.get(self._file_number(match.group(1).strip()))
+        if stream is None or 'b' not in stream.mode:
+            raise BasicError('SEEK: requiere archivo RANDOM abierto')
+        position = self.value(match.group(2).strip())
+        if (isinstance(position, (str, bool)) or not isinstance(position, (int, float))
+                or not math.isfinite(position) or int(position) != position or position < 1):
+            raise BasicError('SEEK: posicion invalida (primer byte = 1)')
+        stream.seek(int(position) - 1)
 
     def _file_number(self, raw):
         number = self.value(raw.strip().removeprefix('#'))
@@ -1396,7 +1480,7 @@ class BasicMachine:
         return int(number)
 
     def _open_basic_file(self, statement):
-        match = re.fullmatch(r'OPEN\s+(.+?)\s+FOR\s+(INPUT|OUTPUT|APPEND)\s+AS\s+#?(.+)', statement, re.I)
+        match = re.fullmatch(r'OPEN\s+(.+?)\s+FOR\s+(INPUT|OUTPUT|APPEND|RANDOM)\s+AS\s+#?(.+)', statement, re.I)
         if match is None:
             raise BasicError('OPEN: sintaxis invalida')
         if self.drives is None:
@@ -1411,9 +1495,15 @@ class BasicMachine:
         path = self.drives.resolve(name)
         if not path.parent.is_dir():
             raise BasicError(f'OPEN: directorio inexistente: {name}')
-        mode = {'INPUT': 'r', 'OUTPUT': 'w', 'APPEND': 'a'}[mode.upper()]
+        mode = mode.upper()
         try:
-            stream = path.open(mode, encoding='utf-8', newline='')
+            if mode == 'RANDOM':
+                # Random files are binary and support reading/writing/seek.
+                stream = path.open('r+b' if path.exists() else 'w+b')
+                stream.seek(0, 2)  # PicoMite RANDOM opens at EOF.
+            else:
+                # MMBasic file I/O is byte-oriented even for sequential files.
+                stream = path.open({'INPUT': 'rb', 'OUTPUT': 'wb', 'APPEND': 'ab'}[mode])
         except (OSError, UnicodeError) as exc:
             raise BasicError(f'OPEN: {exc}') from exc
         self.file_handles[number] = stream
@@ -1607,6 +1697,9 @@ class BasicMachine:
                 return StepResult('running')
             if upper in ('END', 'STOP'):
                 self.finished = True
+                for stream in self.file_handles.values():
+                    stream.close()
+                self.file_handles.clear()
                 return StepResult('finished')
             if upper.startswith('DATA '):
                 return StepResult('running')
@@ -1680,6 +1773,12 @@ class BasicMachine:
             if upper.startswith('CLOSE '):
                 self._close_file(self._file_number(stmt[6:]))
                 return StepResult('running')
+            if upper.startswith('SEEK '):
+                self._seek_file(stmt)
+                return StepResult('running')
+            if re.match(r'^INPUT\s+#', stmt, re.I):
+                self._input_file_fields(stmt)
+                return StepResult('running')
             if upper.startswith('LINE INPUT ') and not upper.startswith('LINE INPUT #'):
                 # LINE INPUT de consola: captura la linea completa como texto,
                 # incluidos espacios y comas. Variante con indicador opcional.
@@ -1707,6 +1806,8 @@ class BasicMachine:
                 if stream is None or not stream.readable():
                     raise BasicError('LINE INPUT #: canal no abierto para lectura')
                 value = stream.readline()
+                if isinstance(value, bytes):
+                    value = value.decode('latin-1')
                 self.assign(match.group(2), value.rstrip('\r\n'))
                 return StepResult('running')
             if upper.startswith('PRINT #'):
@@ -1716,7 +1817,14 @@ class BasicMachine:
                 stream = self.file_handles.get(int(match.group(1)))
                 if stream is None or not stream.writable():
                     raise BasicError('PRINT #: canal no abierto para escribir')
-                stream.write(self._print(match.group(2)))
+                payload = self._print(match.group(2))
+                if 'b' in stream.mode:
+                    try:
+                        stream.write(payload.encode('latin-1'))
+                    except UnicodeEncodeError as exc:
+                        raise BasicError('PRINT #: caracter fuera del rango de byte') from exc
+                else:
+                    stream.write(payload)
                 stream.flush()
                 return StepResult('running')
             if upper.startswith('READ '):
